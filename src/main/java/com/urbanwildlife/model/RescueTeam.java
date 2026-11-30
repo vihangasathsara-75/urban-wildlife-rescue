@@ -1,5 +1,6 @@
 package com.urbanwildlife.model;
 
+import com.urbanwildlife.enums.AnimalType;
 import com.urbanwildlife.enums.TeamStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,14 +11,20 @@ public class RescueTeam {
     private String name;
     private List<TeamMember> members;
     private List<Equipment> equipment;
+    private List<AnimalType> animalTypes;
     private TeamStatus status;
+    private int maxIncidents;
+    private int activeIncidents;
 
-    public RescueTeam(String id, String name) {
+    public RescueTeam(String id, String name, int maxIncidents) {
         this.id = id;
         this.name = name;
         this.members = new ArrayList<>();
         this.equipment = new ArrayList<>();
+        this.animalTypes = new ArrayList<>();
         this.status = TeamStatus.AVAILABLE;
+        this.maxIncidents = maxIncidents;
+        this.activeIncidents = 0;
     }
 
     public void addMember(TeamMember member) {
@@ -26,6 +33,15 @@ public class RescueTeam {
 
     public void addEquipment(Equipment item) {
         equipment.add(item);
+    }
+
+    public void addAnimalType(AnimalType type) {
+        animalTypes.add(type);
+    }
+
+    // checks if the team is trained for this type of animal
+    public boolean canHandle(AnimalType type) {
+        return animalTypes.contains(type);
     }
 
     // checks if at least one member in the team has this skill
@@ -48,8 +64,27 @@ public class RescueTeam {
         return true;
     }
 
+    // a team is available if it is not marked unavailable and still has space for another incident
     public boolean isAvailable() {
-        return status == TeamStatus.AVAILABLE;
+        return status != TeamStatus.UNAVAILABLE && activeIncidents < maxIncidents;
+    }
+
+    // called when the team gets a new incident
+    public void addIncident() {
+        activeIncidents++;
+        if (activeIncidents >= maxIncidents) {
+            status = TeamStatus.ASSIGNED;
+        }
+    }
+
+    // called when one of the team's incidents is completed
+    public void finishIncident() {
+        if (activeIncidents > 0) {
+            activeIncidents--;
+        }
+        if (status == TeamStatus.ASSIGNED) {
+            status = TeamStatus.AVAILABLE;
+        }
     }
 
     public String getId() {
@@ -68,6 +103,18 @@ public class RescueTeam {
         return equipment;
     }
 
+    public List<AnimalType> getAnimalTypes() {
+        return animalTypes;
+    }
+
+    public int getMaxIncidents() {
+        return maxIncidents;
+    }
+
+    public int getActiveIncidents() {
+        return activeIncidents;
+    }
+
     public TeamStatus getStatus() {
         return status;
     }
@@ -78,6 +125,7 @@ public class RescueTeam {
 
     @Override
     public String toString() {
-        return id + " | " + name + " | " + members.size() + " members | " + status;
+        return id + " | " + name + " | " + members.size() + " members | "
+                + activeIncidents + "/" + maxIncidents + " incidents | " + status;
     }
 }

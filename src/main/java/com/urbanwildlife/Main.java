@@ -1,6 +1,7 @@
 package com.urbanwildlife;
 
 import com.urbanwildlife.enums.AnimalCondition;
+import com.urbanwildlife.enums.AnimalType;
 import com.urbanwildlife.enums.IncidentStatus;
 import com.urbanwildlife.enums.LocationRisk;
 import com.urbanwildlife.exceptions.IncidentNotFoundException;
@@ -24,7 +25,9 @@ public class Main {
         TeamMember kasun = new TeamMember("M002", "Kasun", "0779876543");
         kasun.addSkill("Mammal Handling");
 
-        RescueTeam team = new RescueTeam("T001", "Alpha Team");
+        RescueTeam team = new RescueTeam("T001", "Alpha Team", 2);
+        team.addAnimalType(AnimalType.BIRD);
+        team.addAnimalType(AnimalType.MAMMAL);
         team.addMember(nimal);
         team.addMember(kasun);
         team.addEquipment(new Equipment("E001", "Ladder"));
@@ -49,6 +52,14 @@ public class Main {
             System.out.println(incident);
             System.out.println(team);
 
+            // a second bird - Alpha Team can take 2 incidents so it is still free
+            Animal crow = new Bird("Crow", AnimalCondition.INJURED);
+            RescueIncident second = manager.reportIncident(crow, location, reporter,
+                    1, false, "Hurt wing");
+            manager.assignTeam(second.getId(), team);
+            System.out.println(second);
+            System.out.println(team);
+
             // the team starts and finishes the rescue
             manager.updateStatus(incident.getId(), IncidentStatus.IN_PROGRESS);
             System.out.println(incident);
@@ -63,7 +74,7 @@ public class Main {
             System.out.println("Error: " + e.getMessage());
         }
 
-        // a snake - no team has reptile skills
+        // a snake - no team handles reptiles
         try {
             Animal snake = new Reptile("Cobra", AnimalCondition.DISPLACED);
             RescueIncident snakeIncident = manager.reportIncident(snake, location, reporter,
@@ -75,7 +86,7 @@ public class Main {
 
         // completing an incident that has not started
         try {
-            manager.updateStatus("INC002", IncidentStatus.COMPLETED);
+            manager.updateStatus("INC003", IncidentStatus.COMPLETED);
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
         }

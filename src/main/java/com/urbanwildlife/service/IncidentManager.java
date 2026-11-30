@@ -8,7 +8,6 @@ import com.urbanwildlife.model.Reporter;
 import com.urbanwildlife.model.RescueIncident;
 import com.urbanwildlife.model.RescueTeam;
 import com.urbanwildlife.enums.IncidentStatus;
-import com.urbanwildlife.enums.TeamStatus;
 import com.urbanwildlife.exceptions.NoAvailableTeamException;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +80,7 @@ public class IncidentManager {
 
         incident.setAssignedTeam(team);
         incident.setStatus(IncidentStatus.ASSIGNED);
-        team.setStatus(TeamStatus.ASSIGNED);
+        team.addIncident();
     }
 
     // moves the incident to its next stage and frees the team when it is done
@@ -100,7 +99,7 @@ public class IncidentManager {
                 throw new InvalidInputException("Incident " + incidentId + " must be in progress before it can be completed");
             }
             incident.setStatus(IncidentStatus.COMPLETED);
-            incident.getAssignedTeam().setStatus(TeamStatus.AVAILABLE);
+            incident.getAssignedTeam().finishIncident();
         } else {
             throw new InvalidInputException("Status can only be changed to IN_PROGRESS or COMPLETED");
         }

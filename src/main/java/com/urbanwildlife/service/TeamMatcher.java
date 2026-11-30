@@ -1,5 +1,6 @@
 package com.urbanwildlife.service;
 
+import com.urbanwildlife.enums.AnimalType;
 import com.urbanwildlife.exceptions.NoAvailableTeamException;
 import com.urbanwildlife.model.RescueIncident;
 import com.urbanwildlife.model.RescueTeam;
@@ -14,8 +15,10 @@ public class TeamMatcher {
         List<String> requiredSkills = incident.getAnimal().getRequiredSkills();
         List<RescueTeam> suitableTeams = new ArrayList<>();
 
+        AnimalType type = incident.getAnimal().getType();
+
         for (RescueTeam team : teams) {
-            if (team.isAvailable() && team.hasAllSkills(requiredSkills)) {
+            if (team.isAvailable() && team.canHandle(type) && team.hasAllSkills(requiredSkills))  {
                 suitableTeams.add(team);
             }
         }

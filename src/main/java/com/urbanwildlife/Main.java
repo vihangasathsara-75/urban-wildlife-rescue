@@ -128,5 +128,48 @@ public class Main {
         } catch (FileOperationException e) {
             System.out.println("Error: " + e.getMessage());
         }
+        // testing loading and saving incidents and making the report
+        System.out.println();
+        System.out.println("--- Loading incidents from file ---");
+        try {
+            List<RescueTeam> fileTeams = fileManager.loadTeams("data/teams.csv");
+            fileManager.loadMembers("data/members.csv", fileTeams);
+            List<RescueIncident> fileIncidents = fileManager.loadIncidents("data/incidents.csv", fileTeams);
+
+            for (RescueIncident i : fileIncidents) {
+                String teamName = "No team yet";
+                if (i.getAssignedTeam() != null) {
+                    teamName = i.getAssignedTeam().getName();
+                }
+                System.out.println(i + " | " + teamName);
+            }
+            // workload is worked out again from the ASSIGNED and IN_PROGRESS incidents
+            for (RescueTeam t : fileTeams) {
+                System.out.println(t);
+            }
+
+            IncidentManager loadedManager = new IncidentManager();
+            loadedManager.loadData(fileTeams, fileIncidents);
+
+            // saving straight back should leave the file the same
+            fileManager.saveIncidents("data/incidents.csv", loadedManager.getAllIncidents());
+            System.out.println("Incidents saved");
+            fileManager.generateReport("data/report.txt", loadedManager.getAllIncidents());
+
+            // a new incident should carry on from the last saved id
+            Animal kingfisher = new Bird("Kingfisher", AnimalCondition.INJURED);
+            Location canal = new Location("3 Canal Road", "Dehiwala", LocationRisk.LOW);
+            RescueIncident newIncident = loadedManager.reportIncident(kingfisher, canal, reporter,
+                    1, false, "Hit a window");
+            System.out.println("New incident: " + newIncident);
+            fileManager.saveIncidents("data/incidents_test.csv", loadedManager.getAllIncidents());
+            System.out.println("Incidents with the new one saved to data/incidents_test.csv");
+
+            fileManager.loadIncidents("data/missing.csv", fileTeams);
+        } catch (FileOperationException e) {
+            System.out.println("Error: " + e.getMessage());
+        } catch (InvalidInputException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 }

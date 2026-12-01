@@ -122,7 +122,6 @@ public class IncidentManager {
             }
         }
     }
-
     public List<RescueTeam> getAllTeams() {
         return teams;
     }

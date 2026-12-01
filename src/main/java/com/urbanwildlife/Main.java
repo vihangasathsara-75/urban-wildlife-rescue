@@ -10,6 +10,8 @@ import com.urbanwildlife.exceptions.NoAvailableTeamException;
 import com.urbanwildlife.model.*;
 import com.urbanwildlife.service.IncidentManager;
 import java.util.List;
+import com.urbanwildlife.exceptions.FileOperationException;
+import com.urbanwildlife.service.FileManager;
 
 public class Main {
 
@@ -103,6 +105,25 @@ public class Main {
             manager.reportIncident(new Bird("Crow", AnimalCondition.INJURED), location, reporter,
                     0, false, "");
         } catch (InvalidInputException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+        // testing loading and saving teams with csv files
+        System.out.println();
+        System.out.println("--- Loading teams from file ---");
+        FileManager fileManager = new FileManager();
+        try {
+            List<RescueTeam> loadedTeams = fileManager.loadTeams("data/teams.csv");
+            fileManager.loadMembers("data/members.csv", loadedTeams);
+            for (RescueTeam t : loadedTeams) {
+                System.out.println(t + " | handles " + t.getAnimalTypes());
+            }
+            fileManager.saveTeams("data/teams.csv", loadedTeams);
+            fileManager.saveMembers("data/members.csv", loadedTeams);
+            System.out.println("Teams saved");
+
+            fileManager.loadTeams("data/missing.csv");
+        } catch (FileOperationException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

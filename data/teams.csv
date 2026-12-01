@@ -1,0 +1,4 @@
+id,name,maxIncidents,status,animalTypes,equipment
+T001,Alpha Team,2,AVAILABLE,BIRD;MAMMAL,E001:Ladder;E002:Bird Net
+T002,Reptile Squad,1,AVAILABLE,REPTILE,E003:Snake Hook;E004:Snake Bag
+T003,Night Owls,2,UNAVAILABLE,BIRD,E005:Torch

@@ -105,6 +105,24 @@ public class IncidentManager {
         }
     }
 
+    // adds the teams and incidents loaded from the csv files
+    public void loadData(List<RescueTeam> loadedTeams, List<RescueIncident> loadedIncidents) {
+        for (RescueTeam team : loadedTeams) {
+            teams.add(team);
+        }
+        for (RescueIncident incident : loadedIncidents) {
+            incidents.add(incident);
+            try {
+                int number = Integer.parseInt(incident.getId().substring(3)); // "INC004" -> 4
+                if (number >= nextIncidentNumber) {
+                    nextIncidentNumber = number + 1;
+                }
+            } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+                System.out.println("Incident id " + incident.getId() + " is not in the INC000 format");
+            }
+        }
+    }
+
     public List<RescueTeam> getAllTeams() {
         return teams;
     }

@@ -86,6 +86,8 @@ public class Main {
             System.out.println("Error: " + e.getMessage());
         }
 
+
+
         // completing an incident that has not started
         try {
             manager.updateStatus("INC003", IncidentStatus.COMPLETED);

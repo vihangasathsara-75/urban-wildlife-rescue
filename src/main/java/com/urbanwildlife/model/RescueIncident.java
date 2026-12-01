@@ -69,6 +69,11 @@ public class RescueIncident {
         return reportedTime;
     }
 
+    // used as an incident need to keep its old time
+    public void setReportedTime(LocalDateTime reportedTime) {
+        this.reportedTime = reportedTime;
+    }
+
     public IncidentStatus getStatus() {
         return status;
     }

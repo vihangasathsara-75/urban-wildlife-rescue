@@ -1,0 +1,5 @@
+id,animalType,species,condition,address,area,locationRisk,reporterId,reporterName,reporterPhone,numberOfAnimals,immediateDanger,specialRequirements,reportedTime,status,priorityScore,priorityLevel,teamId
+INC001,BIRD,Owl,TRAPPED,12 Galle Road,Colombo 03,MEDIUM,R001,Saman,0712223334,1,true,Stuck in a tall tree,2026-11-28 09:15,COMPLETED,28,CRITICAL,T001
+INC002,BIRD,Crow,INJURED,12 Galle Road,Colombo 03,MEDIUM,R001,Saman,0712223334,1,false,Hurt wing,2026-11-29 14:40,ASSIGNED,21,HIGH,T001
+INC003,REPTILE,Python,DISPLACED,45 Temple Road,Maharagama,HIGH,R002,Kamala,0754445556,1,true,Hiding inside a kitchen,2026-11-30 08:05,IN_PROGRESS,26,HIGH,T002
+INC004,MAMMAL,Squirrel,ABANDONED,8 Park Lane,Nugegoda,LOW,R003,Priya,0723334445,3,false,Babies in a shoe box,2026-11-30 17:20,PENDING_ASSIGNMENT,16,MEDIUM,

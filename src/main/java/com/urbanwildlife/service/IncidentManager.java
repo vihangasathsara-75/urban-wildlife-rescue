@@ -9,6 +9,8 @@ import com.urbanwildlife.model.RescueIncident;
 import com.urbanwildlife.model.RescueTeam;
 import com.urbanwildlife.enums.IncidentStatus;
 import com.urbanwildlife.exceptions.NoAvailableTeamException;
+import com.urbanwildlife.exceptions.MissingEquipmentException;
+import com.urbanwildlife.exceptions.TeamUnavailableException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +43,7 @@ public class IncidentManager {
         RescueIncident incident = new RescueIncident(id, animal, location, reporter,
                 numberOfAnimals, immediateDanger, specialRequirements);
         calculator.assessPriority(incident);
+        incident.setStatus(IncidentStatus.PENDING_ASSIGNMENT);
         incidents.add(incident);
         nextIncidentNumber++;
         return incident;
@@ -68,14 +71,26 @@ public class IncidentManager {
 
     // gives the incident to a team and updates both statuses
     public void assignTeam(String incidentId, RescueTeam team)
-            throws IncidentNotFoundException, InvalidInputException {
+
+            throws IncidentNotFoundException, InvalidInputException,
+            TeamUnavailableException, MissingEquipmentException {
         RescueIncident incident = findIncident(incidentId);
 
         if (incident.getStatus() != IncidentStatus.PENDING_ASSIGNMENT) {
             throw new InvalidInputException("Incident " + incidentId + " is not waiting for a team");
         }
         if (!team.isAvailable()) {
-            throw new InvalidInputException(team.getName() + " is not available");
+            throw new TeamUnavailableException(team.getName() + " is not available");
+        }
+        if (!matcher.isSuitable(incident, team)) {
+            if (!team.canHandle(incident.getAnimal().getType())
+                    || !team.hasAllSkills(incident.getAnimal().getRequiredSkills())) {
+                throw new InvalidInputException(team.getName() + " cannot handle a "
+                        + incident.getAnimal().getType() + " rescue");
+            } else {
+                throw new MissingEquipmentException(team.getName() + " does not have a "
+                        + incident.getAnimal().getRequiredEquipment());
+            }
         }
 
         incident.setAssignedTeam(team);

@@ -4,14 +4,18 @@ import com.urbanwildlife.enums.AnimalCondition;
 import com.urbanwildlife.enums.AnimalType;
 import com.urbanwildlife.enums.IncidentStatus;
 import com.urbanwildlife.enums.LocationRisk;
+import com.urbanwildlife.enums.TeamStatus;
+import com.urbanwildlife.exceptions.FileOperationException;
 import com.urbanwildlife.exceptions.IncidentNotFoundException;
 import com.urbanwildlife.exceptions.InvalidInputException;
+import com.urbanwildlife.exceptions.MissingEquipmentException;
 import com.urbanwildlife.exceptions.NoAvailableTeamException;
+import com.urbanwildlife.exceptions.RescueSystemException;
+import com.urbanwildlife.exceptions.TeamUnavailableException;
 import com.urbanwildlife.model.*;
+import com.urbanwildlife.service.FileManager;
 import com.urbanwildlife.service.IncidentManager;
 import java.util.List;
-import com.urbanwildlife.exceptions.FileOperationException;
-import com.urbanwildlife.service.FileManager;
 
 public class Main {
 
@@ -74,9 +78,13 @@ public class Main {
             System.out.println("Error: " + e.getMessage());
         } catch (NoAvailableTeamException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (TeamUnavailableException e) {
+            System.out.println("Error: " + e.getMessage());
+        } catch (MissingEquipmentException e) {
+            System.out.println("Error: " + e.getMessage());
         }
 
-        // a snake - no team handles reptiles
+        // a snake - no team can handle reptiles yet
         try {
             Animal snake = new Reptile("Cobra", AnimalCondition.DISPLACED);
             RescueIncident snakeIncident = manager.reportIncident(snake, location, reporter,
@@ -85,8 +93,6 @@ public class Main {
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
-
-
 
         // completing an incident that has not started
         try {
@@ -110,6 +116,60 @@ public class Main {
             System.out.println("Error: " + e.getMessage());
         }
 
+        // testing teams that should not be assigned
+        System.out.println();
+        System.out.println("--- Assigning unsuitable teams ---");
+        TeamMember ruwan = new TeamMember("M003", "Ruwan", "0765554443");
+        ruwan.addSkill("Reptile Handling");
+        ruwan.addSkill("Safe Capture");
+        RescueTeam reptileTeam = new RescueTeam("T002", "Reptile Squad", 1);
+        reptileTeam.addAnimalType(AnimalType.REPTILE);
+        reptileTeam.addMember(ruwan);
+        reptileTeam.addEquipment(new Equipment("E003", "Snake Hook"));
+        manager.addTeam(reptileTeam);
+
+        TeamMember dilani = new TeamMember("M004", "Dilani", "0718889990");
+        dilani.addSkill("Bird Handling");
+        dilani.addSkill("Tree Rescue");
+        RescueTeam nightTeam = new RescueTeam("T003", "Night Owls", 2);
+        nightTeam.addAnimalType(AnimalType.BIRD);
+        nightTeam.addMember(dilani);
+        nightTeam.addEquipment(new Equipment("E005", "Torch")); // no bird net
+        nightTeam.setStatus(TeamStatus.UNAVAILABLE);
+        manager.addTeam(nightTeam);
+
+        RescueIncident pigeon = null;
+        try {
+            pigeon = manager.reportIncident(new Bird("Pigeon", AnimalCondition.INJURED), location, reporter,
+                    1, false, "Caught in a net");
+            System.out.println(pigeon);
+        } catch (InvalidInputException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+        // a bird given to the reptile team
+        try {
+            manager.assignTeam(pigeon.getId(), reptileTeam);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+        // a team that is marked unavailable
+        try {
+            manager.assignTeam(pigeon.getId(), nightTeam);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+        // the same team when it is available again, but it has no bird net
+        nightTeam.setStatus(TeamStatus.AVAILABLE);
+        try {
+            manager.assignTeam(pigeon.getId(), nightTeam);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+        System.out.println(pigeon); // still waiting for a team
+
         // testing loading and saving teams with csv files
         System.out.println();
         System.out.println("--- Loading teams from file ---");
@@ -128,6 +188,7 @@ public class Main {
         } catch (FileOperationException e) {
             System.out.println("Error: " + e.getMessage());
         }
+
         // testing loading and saving incidents and making the report
         System.out.println();
         System.out.println("--- Loading incidents from file ---");

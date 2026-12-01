@@ -1,7 +1,6 @@
 package com.urbanwildlife.service;
 
 import com.urbanwildlife.enums.AnimalCondition;
-import com.urbanwildlife.enums.IncidentStatus;
 import com.urbanwildlife.enums.LocationRisk;
 import com.urbanwildlife.enums.PriorityLevel;
 import com.urbanwildlife.exceptions.InvalidInputException;
@@ -42,7 +41,6 @@ public class PriorityCalculator {
         int score = calculateScore(incident);
         PriorityLevel level = getLevel(score);
         incident.setPriority(level, score);
-        incident.setStatus(IncidentStatus.PENDING_ASSIGNMENT);
     }
 
     private int getConditionPoints(RescueIncident incident) {

@@ -35,4 +35,6 @@ public abstract class Animal {
     public abstract List<String> getRequiredSkills();
 
     public abstract int getHandlingRisk();
+
+    public abstract String getRequiredEquipment();
 }

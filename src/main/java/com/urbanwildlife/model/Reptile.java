@@ -19,4 +19,9 @@ public class Reptile extends Animal {
     public int getHandlingRisk() {
         return 3;
     }
+
+    @Override
+    public String getRequiredEquipment() {
+        return "Snake Hook";
+    }
 }

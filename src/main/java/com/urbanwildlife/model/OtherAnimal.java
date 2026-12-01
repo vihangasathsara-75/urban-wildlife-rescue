@@ -19,4 +19,9 @@ public class OtherAnimal extends Animal {
     public int getHandlingRisk() {
         return 2;
     }
+
+    @Override
+    public String getRequiredEquipment() {
+        return "Animal Carrier";
+    }
 }

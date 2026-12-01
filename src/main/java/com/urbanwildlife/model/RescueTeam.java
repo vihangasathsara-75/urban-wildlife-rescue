@@ -64,6 +64,16 @@ public class RescueTeam {
         return true;
     }
 
+    // checks if the team has this equipment
+    public boolean hasEquipment(String equipmentName) {
+        for (Equipment item : equipment) {
+            if (item.getName().equalsIgnoreCase(equipmentName) && item.isAvailable()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // a team is available if it is not marked unavailable and still has space for another incident
     public boolean isAvailable() {
         return status != TeamStatus.UNAVAILABLE && activeIncidents < maxIncidents;
@@ -72,7 +82,8 @@ public class RescueTeam {
     // called when the team gets a new incident
     public void addIncident() {
         activeIncidents++;
-        if (activeIncidents >= maxIncidents) {
+        // an unavailable team stays unavailable even if it is full
+        if (activeIncidents >= maxIncidents && status != TeamStatus.UNAVAILABLE) {
             status = TeamStatus.ASSIGNED;
         }
     }

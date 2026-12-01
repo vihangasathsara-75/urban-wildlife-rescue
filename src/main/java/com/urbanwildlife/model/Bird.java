@@ -19,4 +19,9 @@ public class Bird extends Animal {
     public int getHandlingRisk() {
         return 1;
     }
+
+    @Override
+    public String getRequiredEquipment() {
+        return "Bird Net";
+    }
 }

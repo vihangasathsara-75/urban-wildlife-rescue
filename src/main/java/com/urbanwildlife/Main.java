@@ -197,7 +197,14 @@ public class Main {
         } catch (RescueSystemException e) {
             System.out.println("Error: " + e.getMessage());
         }
-        System.out.println(pigeon); // still waiting for a team
+        System.out.println(pigeon);
+
+        // incidents waiting for a team, most urgent first
+        System.out.println();
+        System.out.println("--- Waiting incidents (by priority) ---");
+        for (RescueIncident waiting : manager.getIncidentsByPriority()) {
+            System.out.println(waiting + " | score " + waiting.getPriorityScore());
+        }
 
         // testing loading and saving teams with csv files
         System.out.println();

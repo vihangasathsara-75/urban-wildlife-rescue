@@ -80,7 +80,7 @@ public class RescueTeam {
     }
 
     // called when the team gets a new incident
-    public void addIncident() {
+    public synchronized void addIncident() {
         activeIncidents++;
         // an unavailable team stays unavailable even if it is full
         if (activeIncidents >= maxIncidents && status != TeamStatus.UNAVAILABLE) {
@@ -89,7 +89,7 @@ public class RescueTeam {
     }
 
     // called when one of the team's incidents is completed
-    public void finishIncident() {
+    public synchronized void finishIncident() {
         if (activeIncidents > 0) {
             activeIncidents--;
         }

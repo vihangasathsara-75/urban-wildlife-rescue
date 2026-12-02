@@ -33,7 +33,7 @@ public class IncidentManager {
     }
 
     // adds a new team after checking its details and that the id is not used already
-    public void addTeam(RescueTeam team) throws InvalidInputException, DuplicateIdException {
+    public synchronized void addTeam(RescueTeam team) throws InvalidInputException, DuplicateIdException {
         if (!team.hasValidDetails()) {
             throw new InvalidInputException("Team needs an id, a name and a maximum of at least 1 incident");
         }
@@ -46,7 +46,7 @@ public class IncidentManager {
     }
 
     // creates a new incident with the next id and works out its priority
-    public RescueIncident reportIncident(Animal animal, Location location, Reporter reporter,
+    public synchronized RescueIncident reportIncident(Animal animal, Location location, Reporter reporter,
                                          int numberOfAnimals, boolean immediateDanger,
                                          String specialRequirements) throws InvalidInputException {
         String id = String.format("INC%03d", nextIncidentNumber);
@@ -72,6 +72,28 @@ public class IncidentManager {
         return incidents;
     }
 
+    // gives the incidents still waiting for a team, highest priority score first
+    public synchronized List<RescueIncident> getIncidentsByPriority() {
+        List<RescueIncident> waiting = new ArrayList<>();
+        for (RescueIncident incident : incidents) {
+            if (incident.getStatus() == IncidentStatus.PENDING_ASSIGNMENT) {
+                waiting.add(incident);
+            }
+        }
+
+        // simple bubble sort by score, biggest first
+        for (int i = 0; i < waiting.size() - 1; i++) {
+            for (int j = 0; j < waiting.size() - 1 - i; j++) {
+                if (waiting.get(j).getPriorityScore() < waiting.get(j + 1).getPriorityScore()) {
+                    RescueIncident temp = waiting.get(j);
+                    waiting.set(j, waiting.get(j + 1));
+                    waiting.set(j + 1, temp);
+                }
+            }
+        }
+        return waiting;
+    }
+
     // finds teams that are free and have the right skills for this incident
     public List<RescueTeam> findTeamsForIncident(String incidentId)
             throws IncidentNotFoundException, NoAvailableTeamException {
@@ -80,7 +102,7 @@ public class IncidentManager {
     }
 
     // gives the incident to a team and updates both statuses
-    public void assignTeam(String incidentId, RescueTeam team)
+    public synchronized void assignTeam(String incidentId, RescueTeam team)
             throws IncidentNotFoundException, InvalidInputException,
             TeamUnavailableException, MissingEquipmentException {
         RescueIncident incident = findIncident(incidentId);
@@ -108,7 +130,7 @@ public class IncidentManager {
     }
 
     // moves the incident to its next stage and frees the team when it is done
-    public void updateStatus(String incidentId, IncidentStatus newStatus)
+    public synchronized void updateStatus(String incidentId, IncidentStatus newStatus)
             throws IncidentNotFoundException, InvalidInputException {
         RescueIncident incident = findIncident(incidentId);
         IncidentStatus current = incident.getStatus();

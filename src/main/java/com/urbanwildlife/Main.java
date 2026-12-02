@@ -38,7 +38,11 @@ public class Main {
         team.addMember(kasun);
         team.addEquipment(new Equipment("E001", "Ladder"));
         team.addEquipment(new Equipment("E002", "Bird Net"));
-        manager.addTeam(team);
+        try {
+            manager.addTeam(team);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
         System.out.println(team);
 
         Location location = new Location("12 Galle Road", "Colombo 03", LocationRisk.MEDIUM);
@@ -116,17 +120,34 @@ public class Main {
             System.out.println("Error: " + e.getMessage());
         }
 
+        // testing a location with no address
+        try {
+            Location noAddress = new Location("", "Colombo 03", LocationRisk.MEDIUM);
+            manager.reportIncident(new Bird("Crow", AnimalCondition.INJURED), noAddress, reporter,
+                    1, false, "");
+        } catch (InvalidInputException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+        // testing a phone number that is too short
+        try {
+            Reporter badPhone = new Reporter("R002", "Kamala", "07123");
+            manager.reportIncident(new Bird("Crow", AnimalCondition.INJURED), location, badPhone,
+                    1, false, "");
+        } catch (InvalidInputException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
         // testing teams that should not be assigned
         System.out.println();
         System.out.println("--- Assigning unsuitable teams ---");
         TeamMember ruwan = new TeamMember("M003", "Ruwan", "0765554443");
         ruwan.addSkill("Reptile Handling");
         ruwan.addSkill("Safe Capture");
-        RescueTeam reptileTeam = new RescueTeam("T002", "Reptile Squad", 1);
+        RescueTeam reptileTeam = new RescueTeam("T002", "Reptile Squad"); // can take 1 incident
         reptileTeam.addAnimalType(AnimalType.REPTILE);
         reptileTeam.addMember(ruwan);
         reptileTeam.addEquipment(new Equipment("E003", "Snake Hook"));
-        manager.addTeam(reptileTeam);
 
         TeamMember dilani = new TeamMember("M004", "Dilani", "0718889990");
         dilani.addSkill("Bird Handling");
@@ -136,7 +157,15 @@ public class Main {
         nightTeam.addMember(dilani);
         nightTeam.addEquipment(new Equipment("E005", "Torch")); // no bird net
         nightTeam.setStatus(TeamStatus.UNAVAILABLE);
-        manager.addTeam(nightTeam);
+
+        try {
+            manager.addTeam(reptileTeam);
+            manager.addTeam(nightTeam);
+            // a team with an id that is already used
+            manager.addTeam(new RescueTeam("T001", "Copy Team", 1));
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
 
         RescueIncident pigeon = null;
         try {

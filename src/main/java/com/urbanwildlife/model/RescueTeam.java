@@ -134,6 +134,22 @@ public class RescueTeam {
         this.status = status;
     }
 
+    // can only take one incident at a time
+    public RescueTeam(String id, String name) {
+        this(id, name, 1);
+    }
+
+    // checks the team has an id, a name and can take at least one incident
+    public boolean hasValidDetails() {
+        if (id == null || id.trim().isEmpty()) {
+            return false;
+        }
+        if (name == null || name.trim().isEmpty()) {
+            return false;
+        }
+        return maxIncidents >= 1;
+    }
+
     @Override
     public String toString() {
         return id + " | " + name + " | " + members.size() + " members | "

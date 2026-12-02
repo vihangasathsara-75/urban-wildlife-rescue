@@ -35,9 +35,13 @@ public class FileManager {
     // date and time format used in incidents.csv, e.g. 2026-11-28 09:15
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    // used to check that the saved priority is correct
+    private PriorityCalculator calculator = new PriorityCalculator();
+
     // reads teams.csv and makes a RescueTeam for each line
     public List<RescueTeam> loadTeams(String fileName) throws FileOperationException {
         List<RescueTeam> teams = new ArrayList<>();
+        int dataLines = 0;
 
         try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
             String line = reader.readLine(); // skip the header line
@@ -48,6 +52,7 @@ public class FileManager {
                 if (line.trim().isEmpty()) {
                     continue;
                 }
+                dataLines++;
                 String[] parts = line.split(",");
                 if (parts.length < 6) {
                     System.out.println("Skipping line " + lineNumber + " in " + fileName + ": missing values");
@@ -57,6 +62,14 @@ public class FileManager {
                 try {
                     int maxIncidents = Integer.parseInt(parts[2].trim());
                     RescueTeam team = new RescueTeam(parts[0].trim(), parts[1].trim(), maxIncidents);
+                    if (!team.hasValidDetails()) {
+                        System.out.println("Skipping line " + lineNumber + " in " + fileName + ": invalid team details");
+                        continue;
+                    }
+                    if (findTeam(team.getId(), teams) != null) {
+                        System.out.println("Skipping line " + lineNumber + " in " + fileName + ": duplicate id " + team.getId());
+                        continue;
+                    }
 
                     // only UNAVAILABLE is loaded, ASSIGNED is worked out again from the incidents
                     TeamStatus status = TeamStatus.valueOf(parts[3].trim());
@@ -83,6 +96,7 @@ public class FileManager {
         } catch (IOException e) {
             throw new FileOperationException("Could not read " + fileName);
         }
+        System.out.println("Loaded " + teams.size() + " teams from " + fileName + ", skipped " + (dataLines - teams.size()));
         return teams;
     }
 
@@ -214,6 +228,7 @@ public class FileManager {
     // reads incidents.csv and links each incident back to its team
     public List<RescueIncident> loadIncidents(String fileName, List<RescueTeam> teams) throws FileOperationException {
         List<RescueIncident> incidents = new ArrayList<>();
+        int dataLines = 0;
 
         try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
             String line = reader.readLine(); // skip the header line
@@ -224,10 +239,16 @@ public class FileManager {
                 if (line.trim().isEmpty()) {
                     continue;
                 }
+                dataLines++;
                 // -1 keeps empty values at the end, like an empty team id
                 String[] parts = line.split(",", -1);
                 if (parts.length < 18) {
                     System.out.println("Skipping line " + lineNumber + " in " + fileName + ": missing values");
+                    continue;
+                }
+
+                if (findIncident(parts[0].trim(), incidents) != null) {
+                    System.out.println("Skipping line " + lineNumber + " in " + fileName + ": duplicate id " + parts[0].trim());
                     continue;
                 }
 
@@ -251,9 +272,15 @@ public class FileManager {
                     incident.setStatus(status);
 
                     // the saved priority is put back instead of working it out again
+                    // the score must be the same as the calculator gives and match the level
                     if (!parts[16].trim().isEmpty()) {
                         int score = Integer.parseInt(parts[15].trim());
-                        incident.setPriority(PriorityLevel.valueOf(parts[16].trim()), score);
+                        PriorityLevel level = PriorityLevel.valueOf(parts[16].trim());
+                        if (score != calculator.calculateScore(incident) || level != calculator.getLevel(score)) {
+                            System.out.println("Skipping line " + lineNumber + " in " + fileName + ": invalid priority");
+                            continue;
+                        }
+                        incident.setPriority(level, score);
                     }
 
                     String teamId = parts[17].trim();
@@ -285,47 +312,50 @@ public class FileManager {
         } catch (IOException e) {
             throw new FileOperationException("Could not read " + fileName);
         }
+        System.out.println("Loaded " + incidents.size() + " incidents from " + fileName + ", skipped " + (dataLines - incidents.size()));
         return incidents;
     }
 
-    // writes a report with the completed incidents first and then everything that is not finished
+    // makes a report with the completed incidents first and then everything that is not finished,
+    // shows it on the screen and saves it to a file
     public void generateReport(String fileName, List<RescueIncident> incidents) throws FileOperationException {
         int completed = 0;
         int pending = 0;
 
+        String report = "URBAN WILDLIFE RESCUE - INCIDENT REPORT\n";
+        report = report + "=======================================\n\n";
+
+        report = report + "COMPLETED INCIDENTS\n";
+        for (RescueIncident incident : incidents) {
+            if (incident.getStatus() == IncidentStatus.COMPLETED) {
+                report = report + getReportLine(incident) + "\n";
+                completed++;
+            }
+        }
+        if (completed == 0) {
+            report = report + "None\n";
+        }
+        report = report + "Total completed: " + completed + "\n\n";
+
+        // anything that is not completed still needs work, so it counts as pending
+        report = report + "PENDING INCIDENTS\n";
+        for (RescueIncident incident : incidents) {
+            if (incident.getStatus() != IncidentStatus.COMPLETED) {
+                report = report + getReportLine(incident) + "\n";
+                pending++;
+            }
+        }
+        if (pending == 0) {
+            report = report + "None\n";
+        }
+        report = report + "Total pending: " + pending + "\n\n";
+        report = report + "Total incidents: " + incidents.size() + "\n";
+
+        // shown first so the user still sees it if the file cannot be written
+        System.out.print(report);
+
         try (PrintWriter writer = new PrintWriter(new FileWriter(fileName))) {
-            writer.println("URBAN WILDLIFE RESCUE - INCIDENT REPORT");
-            writer.println("=======================================");
-            writer.println();
-
-            writer.println("COMPLETED INCIDENTS");
-            for (RescueIncident incident : incidents) {
-                if (incident.getStatus() == IncidentStatus.COMPLETED) {
-                    writer.println(getReportLine(incident));
-                    completed++;
-                }
-            }
-            if (completed == 0) {
-                writer.println("None");
-            }
-            writer.println("Total completed: " + completed);
-            writer.println();
-
-            // anything that is not completed still needs work, so it counts as pending
-            writer.println("PENDING INCIDENTS");
-            for (RescueIncident incident : incidents) {
-                if (incident.getStatus() != IncidentStatus.COMPLETED) {
-                    writer.println(getReportLine(incident));
-                    pending++;
-                }
-            }
-            if (pending == 0) {
-                writer.println("None");
-            }
-            writer.println("Total pending: " + pending);
-            writer.println();
-
-            writer.println("Total incidents: " + incidents.size());
+            writer.print(report);
         } catch (IOException e) {
             throw new FileOperationException("Could not write " + fileName);
         }
@@ -355,6 +385,16 @@ public class FileManager {
         } else {
             return new OtherAnimal(species, condition);
         }
+    }
+
+    // finds an incident in the list by its id, or returns null
+    private RescueIncident findIncident(String id, List<RescueIncident> incidents) {
+        for (RescueIncident incident : incidents) {
+            if (incident.getId().equalsIgnoreCase(id)) {
+                return incident;
+            }
+        }
+        return null;
     }
 
     // finds a team in the list by its id, or returns null

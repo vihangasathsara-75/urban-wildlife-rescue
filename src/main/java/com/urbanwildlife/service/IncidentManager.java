@@ -1,5 +1,6 @@
 package com.urbanwildlife.service;
 
+import com.urbanwildlife.exceptions.DuplicateIdException;
 import com.urbanwildlife.exceptions.IncidentNotFoundException;
 import com.urbanwildlife.exceptions.InvalidInputException;
 import com.urbanwildlife.model.Animal;
@@ -31,7 +32,16 @@ public class IncidentManager {
         this.matcher = new TeamMatcher();
     }
 
-    public void addTeam(RescueTeam team) {
+    // adds a new team after checking its details and that the id is not used already
+    public void addTeam(RescueTeam team) throws InvalidInputException, DuplicateIdException {
+        if (!team.hasValidDetails()) {
+            throw new InvalidInputException("Team needs an id, a name and a maximum of at least 1 incident");
+        }
+        for (RescueTeam existing : teams) {
+            if (existing.getId().equalsIgnoreCase(team.getId())) {
+                throw new DuplicateIdException("Team id " + team.getId() + " already exists");
+            }
+        }
         teams.add(team);
     }
 
@@ -71,7 +81,6 @@ public class IncidentManager {
 
     // gives the incident to a team and updates both statuses
     public void assignTeam(String incidentId, RescueTeam team)
-
             throws IncidentNotFoundException, InvalidInputException,
             TeamUnavailableException, MissingEquipmentException {
         RescueIncident incident = findIncident(incidentId);
@@ -137,6 +146,7 @@ public class IncidentManager {
             }
         }
     }
+
     public List<RescueTeam> getAllTeams() {
         return teams;
     }

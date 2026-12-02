@@ -1,0 +1,14 @@
+URBAN WILDLIFE RESCUE - INCIDENT REPORT
+=======================================
+
+COMPLETED INCIDENTS
+INC001 | Owl x1 | Colombo 03 | CRITICAL (28) | COMPLETED | Alpha Team
+Total completed: 1
+
+PENDING INCIDENTS
+INC002 | Crow x1 | Colombo 03 | HIGH (21) | ASSIGNED | Alpha Team
+INC003 | Python x1 | Maharagama | HIGH (26) | IN_PROGRESS | Reptile Squad
+INC004 | Squirrel x3 | Nugegoda | MEDIUM (16) | PENDING_ASSIGNMENT | No team yet
+Total pending: 3
+
+Total incidents: 4

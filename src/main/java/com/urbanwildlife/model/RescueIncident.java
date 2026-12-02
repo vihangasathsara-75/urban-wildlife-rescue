@@ -23,6 +23,21 @@ public class RescueIncident {
     public RescueIncident(String id, Animal animal, Location location, Reporter reporter,
                           int numberOfAnimals, boolean immediateDanger,
                           String specialRequirements) throws InvalidInputException {
+
+        // checking the details before the incident is made
+        if (animal == null || isEmpty(animal.getSpecies())) {
+            throw new InvalidInputException("Animal species is missing");
+        }
+        if (location == null || isEmpty(location.getAddress()) || isEmpty(location.getArea())) {
+            throw new InvalidInputException("Location is missing");
+        }
+        if (reporter == null || isEmpty(reporter.getName())) {
+            throw new InvalidInputException("Reporter name is missing");
+        }
+        if (reporter.getPhone() == null || !reporter.getPhone().matches("[0-9]{10}")) {
+            throw new InvalidInputException("Phone number must be 10 digits");
+        }
+
         if (numberOfAnimals < 1) {
             throw new InvalidInputException("Number of animals must be at least 1");
         }
@@ -102,6 +117,11 @@ public class RescueIncident {
 
     public void setAssignedTeam(RescueTeam assignedTeam) {
         this.assignedTeam = assignedTeam;
+    }
+
+    // true if the text is null or only spaces
+    private boolean isEmpty(String text) {
+        return text == null || text.trim().isEmpty();
     }
 
     @Override

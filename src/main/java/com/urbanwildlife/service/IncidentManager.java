@@ -9,6 +9,7 @@ import com.urbanwildlife.model.Reporter;
 import com.urbanwildlife.model.RescueIncident;
 import com.urbanwildlife.model.RescueTeam;
 import com.urbanwildlife.enums.IncidentStatus;
+import com.urbanwildlife.enums.TeamStatus;
 import com.urbanwildlife.exceptions.NoAvailableTeamException;
 import com.urbanwildlife.exceptions.MissingEquipmentException;
 import com.urbanwildlife.exceptions.TeamUnavailableException;
@@ -171,5 +172,60 @@ public class IncidentManager {
 
     public List<RescueTeam> getAllTeams() {
         return teams;
+    }
+
+    public RescueTeam findTeam(String id) throws InvalidInputException {
+        for (RescueTeam team : teams) {
+            if (team.getId().equalsIgnoreCase(id)) {
+                return team;
+            }
+        }
+        throw new InvalidInputException("No team found with id " + id);
+    }
+
+    // incidents this team is or was assigned to
+    public synchronized List<RescueIncident> getAssignedIncidents(RescueTeam team) {
+        List<RescueIncident> assigned = new ArrayList<>();
+        for (RescueIncident incident : incidents) {
+            if (incident.getAssignedTeam() != null
+                    && incident.getAssignedTeam().getId().equalsIgnoreCase(team.getId())) {
+                assigned.add(incident);
+            }
+        }
+        return assigned;
+    }
+
+    // works out the priority again and stores it on the incident
+    public synchronized RescueIncident assessPriority(String incidentId)
+            throws IncidentNotFoundException, InvalidInputException {
+        RescueIncident incident = findIncident(incidentId);
+        calculator.assessPriority(incident);
+        return incident;
+    }
+
+    // a team can only update an incident that is assigned to it
+    public synchronized void updateStatusByTeam(String incidentId, RescueTeam team,
+                                                IncidentStatus newStatus)
+            throws IncidentNotFoundException, InvalidInputException {
+        RescueIncident incident = findIncident(incidentId);
+        if (incident.getAssignedTeam() == null
+                || !incident.getAssignedTeam().getId().equalsIgnoreCase(team.getId())) {
+            throw new InvalidInputException("Incident " + incidentId + " is not assigned to " + team.getName());
+        }
+        updateStatus(incidentId, newStatus);
+    }
+
+    // marks a team available or unavailable
+    public synchronized void updateTeamStatus(String teamId, TeamStatus newStatus)
+            throws InvalidInputException {
+        RescueTeam team = findTeam(teamId);
+        if (newStatus != TeamStatus.AVAILABLE && newStatus != TeamStatus.UNAVAILABLE) {
+            throw new InvalidInputException("Team status can only be changed to AVAILABLE or UNAVAILABLE");
+        }
+        if (newStatus == TeamStatus.AVAILABLE && team.getActiveIncidents() >= team.getMaxIncidents()) {
+            team.setStatus(TeamStatus.ASSIGNED);
+        } else {
+            team.setStatus(newStatus);
+        }
     }
 }

@@ -4,10 +4,12 @@ import com.urbanwildlife.enums.AnimalCondition;
 import com.urbanwildlife.enums.AnimalType;
 import com.urbanwildlife.enums.IncidentStatus;
 import com.urbanwildlife.enums.LocationRisk;
+import com.urbanwildlife.enums.TeamStatus;
 import com.urbanwildlife.exceptions.FileOperationException;
 import com.urbanwildlife.exceptions.RescueSystemException;
 import com.urbanwildlife.model.Animal;
 import com.urbanwildlife.model.Bird;
+import com.urbanwildlife.model.Equipment;
 import com.urbanwildlife.model.Location;
 import com.urbanwildlife.model.Mammal;
 import com.urbanwildlife.model.OtherAnimal;
@@ -16,6 +18,7 @@ import com.urbanwildlife.model.Reptile;
 import com.urbanwildlife.model.RescueCoordinator;
 import com.urbanwildlife.model.RescueIncident;
 import com.urbanwildlife.model.RescueTeam;
+import com.urbanwildlife.model.TeamMember;
 import com.urbanwildlife.service.FileManager;
 import com.urbanwildlife.service.IncidentManager;
 import java.time.format.DateTimeFormatter;
@@ -59,11 +62,23 @@ public class MenuApp {
             } else if (choice == 3) {
                 assessPriority();
             } else if (choice == 4) {
-                searchAvailableTeams();
+                registerTeam();
             } else if (choice == 5) {
-                assignRescueTeam();
+                searchAvailableTeams();
             } else if (choice == 6) {
+                assignRescueTeam();
+            } else if (choice == 7) {
                 updateIncidentStatus();
+            } else if (choice == 8) {
+                generateReport();
+            } else if (choice == 9) {
+                viewAssignedIncidents();
+            } else if (choice == 10) {
+                updateStatusByTeam();
+            } else if (choice == 11) {
+                updateTeamStatus();
+            } else if (choice == 12) {
+                reloadData();
             } else if (choice == 0) {
                 running = false;
                 System.out.println("Goodbye");
@@ -81,9 +96,15 @@ public class MenuApp {
         System.out.println("1. Report incident");
         System.out.println("2. View incident");
         System.out.println("3. Assess incident priority");
-        System.out.println("4. Search available teams");
-        System.out.println("5. Assign rescue team");
-        System.out.println("6. Update incident status");
+        System.out.println("4. Register rescue team");
+        System.out.println("5. Search available teams");
+        System.out.println("6. Assign rescue team");
+        System.out.println("7. Update incident status");
+        System.out.println("8. Generate rescue report");
+        System.out.println("9. View assigned incidents");
+        System.out.println("10. Update incident status (rescue team)");
+        System.out.println("11. Update team status");
+        System.out.println("12. Load data from CSV");
         System.out.println("0. Exit");
     }
 
@@ -131,6 +152,7 @@ public class MenuApp {
         try {
             RescueIncident incident = manager.reportIncident(animal, location, reporter,
                     numberOfAnimals, danger, special);
+            saveAll();
             System.out.println("Incident " + incident.getId() + " recorded with priority "
                     + incident.getPriority() + " (score " + incident.getPriorityScore() + ")");
         } catch (RescueSystemException e) {
@@ -174,6 +196,42 @@ public class MenuApp {
         }
     }
 
+    // UC4: register a new team and save it to the csv files
+    private void registerTeam() {
+        System.out.println();
+        System.out.println("--- Register rescue team ---");
+        String id = readRequired("Enter team id: ");
+        String name = readRequired("Enter team name: ");
+        int maxIncidents = readInt("Enter maximum incidents at one time: ");
+
+        RescueTeam team = new RescueTeam(id, name, maxIncidents);
+        addAnimalTypesToTeam(team);
+        addEquipmentToTeam(team);
+        addMembersToTeam(team);
+
+        System.out.print("Enter starting status (AVAILABLE or UNAVAILABLE): ");
+        String statusText = scanner.nextLine().trim().toUpperCase();
+        if (!statusText.isEmpty()) {
+            try {
+                TeamStatus status = TeamStatus.valueOf(statusText);
+                if (status == TeamStatus.UNAVAILABLE) {
+                    team.setStatus(status);
+                } else if (status != TeamStatus.AVAILABLE) {
+                    System.out.println("Error: Status must be AVAILABLE or UNAVAILABLE. Using AVAILABLE.");
+                }
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: Status must be AVAILABLE or UNAVAILABLE. Using AVAILABLE.");
+            }
+        }
+
+        try {
+            manager.addTeam(team);
+            saveAll();
+            System.out.println("Team registered: " + team);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
 
     // UC5: show teams that can take this incident
     private void searchAvailableTeams() {
@@ -225,6 +283,7 @@ public class MenuApp {
                 return;
             }
             manager.assignTeam(incidentId, team);
+            saveAll();
             System.out.println("Assigned " + team.getName() + " to " + incidentId);
             System.out.println(manager.findIncident(incidentId));
             System.out.println(team);
@@ -247,10 +306,146 @@ public class MenuApp {
                 return;
             }
             manager.updateStatus(id, newStatus);
+            saveAll();
             System.out.println("Status updated.");
             System.out.println(manager.findIncident(id));
         } catch (RescueSystemException e) {
             System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // UC8: print the report and save it to data/report.txt
+    private void generateReport() {
+        System.out.println();
+        System.out.println("--- Generate rescue report ---");
+        try {
+            fileManager.generateReport("data/report.txt", manager.getAllIncidents());
+        } catch (FileOperationException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // UC9: show the incidents assigned to a team, then details of one if asked
+    private void viewAssignedIncidents() {
+        System.out.println();
+        System.out.println("--- View assigned incidents ---");
+        listTeams();
+        String teamId = readRequired("Enter team id: ");
+        try {
+            RescueTeam team = manager.findTeam(teamId);
+            List<RescueIncident> assigned = manager.getAssignedIncidents(team);
+            if (assigned.isEmpty()) {
+                System.out.println("No incidents are assigned to " + team.getName() + ".");
+                return;
+            }
+            System.out.println("Incidents for " + team.getName() + ":");
+            for (RescueIncident incident : assigned) {
+                System.out.println(incident);
+            }
+
+            System.out.print("Enter incident id for more details (or press Enter to go back): ");
+            String incidentId = scanner.nextLine().trim();
+            if (incidentId.isEmpty()) {
+                return;
+            }
+            RescueIncident selected = manager.findIncident(incidentId);
+            if (selected.getAssignedTeam() == null
+                    || !selected.getAssignedTeam().getId().equalsIgnoreCase(team.getId())) {
+                System.out.println("Error: Incident " + incidentId + " is not assigned to " + team.getName());
+                return;
+            }
+            printIncidentDetails(selected);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // UC10: a rescue team updates the status of one of its own incidents
+    private void updateStatusByTeam() {
+        System.out.println();
+        System.out.println("--- Update incident status (rescue team) ---");
+        listTeams();
+        String teamId = readRequired("Enter team id: ");
+        try {
+            RescueTeam team = manager.findTeam(teamId);
+            List<RescueIncident> assigned = manager.getAssignedIncidents(team);
+            if (assigned.isEmpty()) {
+                System.out.println("No incidents are assigned to " + team.getName() + ".");
+                return;
+            }
+            System.out.println("Incidents for " + team.getName() + ":");
+            for (RescueIncident incident : assigned) {
+                System.out.println(incident);
+            }
+
+            String incidentId = readRequired("Enter incident id: ");
+            RescueIncident incident = manager.findIncident(incidentId);
+            System.out.println("Current status: " + incident.getStatus());
+            IncidentStatus newStatus = readIncidentStatus();
+            if (!askYesNo("Change status to " + newStatus + "?")) {
+                System.out.println("Status change cancelled.");
+                return;
+            }
+            manager.updateStatusByTeam(incidentId, team, newStatus);
+            saveAll();
+            System.out.println("Status updated.");
+            System.out.println(manager.findIncident(incidentId));
+            System.out.println(team);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // marks a team available or unavailable, for example if they are off duty
+    private void updateTeamStatus() {
+        System.out.println();
+        System.out.println("--- Update team status ---");
+        listTeams();
+        String teamId = readRequired("Enter team id: ");
+        try {
+            RescueTeam team = manager.findTeam(teamId);
+            System.out.println("Current status: " + team.getStatus());
+            TeamStatus newStatus = readTeamStatus();
+            manager.updateTeamStatus(teamId, newStatus);
+            saveAll();
+            System.out.println("Team status is now " + team.getStatus());
+            System.out.println(team);
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // UC11 from the menu: load the csv files again, replacing what is in memory
+    private void reloadData() {
+        System.out.println();
+        System.out.println("--- Load data from CSV ---");
+        if (!askYesNo("This replaces what is in memory with the saved files. Continue?")) {
+            System.out.println("Load cancelled.");
+            return;
+        }
+        loadData();
+    }
+
+    // writes teams, members and incidents back to the csv files
+    private void saveAll() {
+        try {
+            fileManager.saveTeams("data/teams.csv", manager.getAllTeams());
+            fileManager.saveMembers("data/members.csv", manager.getAllTeams());
+            fileManager.saveIncidents("data/incidents.csv", manager.getAllIncidents());
+            System.out.println("Changes saved.");
+        } catch (FileOperationException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void listTeams() {
+        List<RescueTeam> teams = manager.getAllTeams();
+        if (teams.isEmpty()) {
+            System.out.println("No teams are registered.");
+            return;
+        }
+        for (RescueTeam team : teams) {
+            System.out.println(team);
         }
     }
 
@@ -277,6 +472,67 @@ public class MenuApp {
                     + " (" + incident.getAssignedTeam().getId() + ")");
         } else {
             System.out.println("Team: No team yet");
+        }
+    }
+
+    private void addAnimalTypesToTeam(RescueTeam team) {
+        System.out.println("Add the animal types this team can handle.");
+        boolean added = false;
+        while (true) {
+            System.out.print("Enter animal type (BIRD, MAMMAL, REPTILE, OTHER, or done): ");
+            String input = scanner.nextLine().trim().toUpperCase();
+            if (input.equals("DONE") || (input.isEmpty() && added)) {
+                if (!added) {
+                    System.out.println("Error: Please add at least one animal type");
+                    continue;
+                }
+                return;
+            }
+            if (input.isEmpty()) {
+                System.out.println("Error: Please add at least one animal type");
+                continue;
+            }
+            try {
+                team.addAnimalType(AnimalType.valueOf(input));
+                added = true;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: Type must be BIRD, MAMMAL, REPTILE or OTHER");
+            }
+        }
+    }
+
+    private void addEquipmentToTeam(RescueTeam team) {
+        System.out.println("Add the team's equipment.");
+        while (true) {
+            System.out.print("Enter equipment id (or done): ");
+            String itemId = scanner.nextLine().trim();
+            if (itemId.equalsIgnoreCase("done") || itemId.isEmpty()) {
+                return;
+            }
+            String itemName = readRequired("Enter equipment name: ");
+            team.addEquipment(new Equipment(itemId, itemName));
+        }
+    }
+
+    private void addMembersToTeam(RescueTeam team) {
+        System.out.println("Add the team's members.");
+        while (true) {
+            if (!askYesNo("Add a member?")) {
+                return;
+            }
+            String memberId = readRequired("Enter member id: ");
+            String memberName = readRequired("Enter member name: ");
+            String phone = readRequired("Enter member phone: ");
+            TeamMember member = new TeamMember(memberId, memberName, phone);
+            while (true) {
+                System.out.print("Enter skill (or done): ");
+                String skill = scanner.nextLine().trim();
+                if (skill.equalsIgnoreCase("done") || skill.isEmpty()) {
+                    break;
+                }
+                member.addSkill(skill);
+            }
+            team.addMember(member);
         }
     }
 
@@ -379,6 +635,22 @@ public class MenuApp {
                 System.out.println("Error: Status can only be changed to IN_PROGRESS or COMPLETED");
             } catch (IllegalArgumentException e) {
                 System.out.println("Error: Status can only be changed to IN_PROGRESS or COMPLETED");
+            }
+        }
+    }
+
+    private TeamStatus readTeamStatus() {
+        while (true) {
+            System.out.print("Enter new status (AVAILABLE or UNAVAILABLE): ");
+            String input = scanner.nextLine().trim().toUpperCase();
+            try {
+                TeamStatus status = TeamStatus.valueOf(input);
+                if (status == TeamStatus.AVAILABLE || status == TeamStatus.UNAVAILABLE) {
+                    return status;
+                }
+                System.out.println("Error: Status must be AVAILABLE or UNAVAILABLE");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: Status must be AVAILABLE or UNAVAILABLE");
             }
         }
     }

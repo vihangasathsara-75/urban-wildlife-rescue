@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Scanner;
 
+
 // console menu so a user can run the use cases by typing choices
 public class MenuApp {
 
@@ -141,13 +142,12 @@ public class MenuApp {
 
         String reporterId = readRequired("Enter reporter id: ");
         String reporterName = readRequired("Enter reporter name: ");
-        String reporterPhone = readRequired("Enter reporter phone (10 digits): ");
+        String reporterPhone = readPhone("Enter reporter phone (10 digits): ");
         Reporter reporter = new Reporter(reporterId, reporterName, reporterPhone);
 
-        int numberOfAnimals = readInt("Enter number of animals: ");
+        int numberOfAnimals = readIntInRange("Enter number of animals: ", 1, 50);
         boolean danger = askYesNo("Is there immediate danger?");
-        System.out.print("Enter special requirements (or press Enter for none): ");
-        String special = scanner.nextLine().trim();
+        String special = readOptional("Enter special requirements (or press Enter for none): ");
 
         try {
             RescueIncident incident = manager.reportIncident(animal, location, reporter,
@@ -202,7 +202,7 @@ public class MenuApp {
         System.out.println("--- Register rescue team ---");
         String id = readRequired("Enter team id: ");
         String name = readRequired("Enter team name: ");
-        int maxIncidents = readInt("Enter maximum incidents at one time: ");
+        int maxIncidents = readIntInRange("Enter maximum incidents at one time: ", 1, 10);
 
         RescueTeam team = new RescueTeam(id, name, maxIncidents);
         addAnimalTypesToTeam(team);
@@ -504,8 +504,7 @@ public class MenuApp {
     private void addEquipmentToTeam(RescueTeam team) {
         System.out.println("Add the team's equipment.");
         while (true) {
-            System.out.print("Enter equipment id (or done): ");
-            String itemId = scanner.nextLine().trim();
+            String itemId = readOptional("Enter equipment id (or done): ");
             if (itemId.equalsIgnoreCase("done") || itemId.isEmpty()) {
                 return;
             }
@@ -522,11 +521,10 @@ public class MenuApp {
             }
             String memberId = readRequired("Enter member id: ");
             String memberName = readRequired("Enter member name: ");
-            String phone = readRequired("Enter member phone: ");
+            String phone = readPhone("Enter member phone (10 digits): ");
             TeamMember member = new TeamMember(memberId, memberName, phone);
             while (true) {
-                System.out.print("Enter skill (or done): ");
-                String skill = scanner.nextLine().trim();
+                String skill = readOptional("Enter skill (or done): ");
                 if (skill.equalsIgnoreCase("done") || skill.isEmpty()) {
                     break;
                 }
@@ -562,13 +560,41 @@ public class MenuApp {
         while (true) {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
-            if (!input.isEmpty()) {
+            if (input.isEmpty()) {
+                System.out.println("Error: This field cannot be empty");
+            } else if (input.contains(",")) {
+                System.out.println("Error: Please do not use commas");
+            } else {
                 return input;
             }
-            System.out.println("Error: This field cannot be empty");
         }
     }
 
+    // like readRequired but empty input is allowed
+    private String readOptional(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            if (input.contains(",")) {
+                System.out.println("Error: Please do not use commas");
+            } else {
+                return input;
+            }
+        }
+    }
+
+    // asks again until the phone is exactly 10 digits
+    private String readPhone(String prompt) {
+        while (true) {
+            String phone = readRequired(prompt);
+            if (phone.matches("[0-9]{10}")) {
+                return phone;
+            }
+            System.out.println("Error: Phone number must be 10 digits");
+        }
+    }
+
+    // asks again until the user enters a whole number
     private int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -581,10 +607,29 @@ public class MenuApp {
         }
     }
 
+    // asks again until the number is between min and max
+    private int readIntInRange(String prompt, int min, int max) {
+        while (true) {
+            int number = readInt(prompt);
+            if (number >= min && number <= max) {
+                return number;
+            }
+            System.out.println("Error: Please enter a number from " + min + " to " + max);
+        }
+    }
+
     private boolean askYesNo(String prompt) {
-        System.out.print(prompt + " (yes/no): ");
-        String answer = scanner.nextLine().trim();
-        return answer.equalsIgnoreCase("yes") || answer.equalsIgnoreCase("y");
+        while (true) {
+            System.out.print(prompt + " (yes/no): ");
+            String answer = scanner.nextLine().trim();
+            if (answer.equalsIgnoreCase("yes") || answer.equalsIgnoreCase("y")) {
+                return true;
+            } else if (answer.equalsIgnoreCase("no") || answer.equalsIgnoreCase("n")) {
+                return false;
+            } else {
+                System.out.println("Error: Please type yes or no");
+            }
+        }
     }
 
     private AnimalType readAnimalType(String prompt) {
